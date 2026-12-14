@@ -6,9 +6,10 @@ android {
         applicationId 'net.phinhub.backlot7'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs { shield { storeFile file('backlot7.keystore'); storePassword 'backlot7'; keyAlias 'backlot7'; keyPassword 'backlot7' } }
+    buildTypes { debug { signingConfig signingConfigs.shield } release { minifyEnabled false; signingConfig signingConfigs.shield } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
