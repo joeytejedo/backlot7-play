@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'net.phinhub.backlot7'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'net.phinhub.backlot7'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
