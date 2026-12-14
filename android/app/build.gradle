@@ -10,6 +10,10 @@ android {
         versionName '1.1'
     }
     signingConfigs { shield { storeFile file('backlot7.keystore'); storePassword 'backlot7'; keyAlias 'backlot7'; keyPassword 'backlot7' } }
-    buildTypes { debug { signingConfig signingConfigs.shield } release { minifyEnabled false; signingConfig signingConfigs.shield } }
+    buildTypes {
+        debug { signingConfig signingConfigs.shield }
+        release { minifyEnabled false
+            signingConfig signingConfigs.shield }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
