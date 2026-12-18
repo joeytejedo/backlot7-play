@@ -282,7 +282,7 @@ cv.addEventListener('pointerdown',e=>{ac();if(e.pointerType==='touch'){TOUCH=tru
  if(!(e.pointerType==='mouse'&&!SAVE.easy&&isQbPkt))for(const h of iconHits){if(Math.hypot(p.x-h.x,p.y-h.y)<Math.max(h.r+12,34)||Math.hypot(p.x-h.px,p.y-h.py)<30){pend={slot:h.slot,t0:performance.now(),id:e.pointerId};return;}}
  if(game.surge[0]>=1&&inB(BTN.S,p)){P.KeyF=1;return;}
  if(e.pointerType==='mouse'){
-  if(e.button===0&&isQbPkt&&!SAVE.easy){dragAim={id:e.pointerId,mode:'cursor',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
+  if(e.button===0&&isQbPkt&&!SAVE.easy){dragAim={id:e.pointerId,mode:'pull',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
   const car=ball.holder===game.ctrl;if(e.button===2){P[car?'KeyQ':'KeyR']=1;}else if(e.button===0){P[SAVE.easy||car?'Space':'KeyE']=1;K.MouseL=1;held[e.pointerId]='MouseL';}return;
  }
  if(TOUCH){const car=ball.holder===game.ctrl;
@@ -290,7 +290,7 @@ cv.addEventListener('pointerdown',e=>{ac();if(e.pointerType==='touch'){TOUCH=tru
    // Zooba-inspired twin-stick passing: left thumb moves QB, right thumb drags dedicated AIM PASS zone + 1 compact FAKE button (2 right controls max)
    if(inB(FAKE_BTN,p)){P.KeyE=1;return;}
    if(!dragAim&&(inB(PASS_PAD,p)||(p.x>=W*.56&&p.y>=295))){dragAim={id:e.pointerId,mode:'stick',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
-   if(!dragAim&&p.x>=W*.48){dragAim={id:e.pointerId,mode:'sling',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
+   if(!dragAim&&p.x>=W*.48){dragAim={id:e.pointerId,mode:'pull',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
    if(p.x<W*.48&&joy.id===null){joy.id=e.pointerId;joy.ox=p.x;joy.oy=p.y;joy.x=joy.y=0;}
    return;
   }
@@ -1848,12 +1848,24 @@ function slingshotTarget(q,da){
  const isCur=da.mode==='cursor';
  const dx=da.x-da.x0,dy=da.y-da.y0,pull=Math.hypot(dx,dy),isStick=da.mode==='stick';
  const minP=isStick?14:16;
- if(!isCur&&pull<minP)return null;
+ if(!isCur&&!da.pad&&pull<minP)return null;
  const ft=qbFeet(q);
  const pwr=isCur?clamp((((da.t1||performance.now())-da.t0))/520,.08,1):isStick?clamp((pull-minP)/72,.08,1):clamp((pull-minP)/170,.08,1);
  const maxR=395*armSpdMul(q)*(ft.set?1.03:(1-ft.runK*.12));
  let fwd,lat,curSpot=null,curMs=0;
- if(isCur){
+ if(da.mode==='pull'||da.pad){
+  // SLINGSHOT: pull back away from where you want the ball. Direction of the pull aims it, how far you pull (or how long you hold the stick) loads distance.
+  let ux,uy,ld;
+  if(da.pad){const m=Math.hypot(da.psx,da.psy)||1;ux=da.psx/m;uy=da.psy/m;ld=clamp(da.load||0,0,1);}
+  else{const pl=Math.max(1,pull);ux=dx/pl;uy=dy/pl;ld=clamp((pull-12)/230,0,1);}
+  if(!da.pad&&pull<12)return null;
+  ld=Math.pow(ld,1.15);const R=34+(maxR-34)*ld;
+  const fk=Math.max(uy,-.15),lk=-ux;const nn=Math.hypot(fk,lk)||1;
+  fwd=R*fk/nn*dirOf(q.t);lat=R*lk/nn*camDir;
+  da.ld=ld;
+  const lx0=clamp(q.x+fwd,18,FL-18),ly0=clamp(q.y+lat,16,FW-16);curSpot={x:lx0,y:ly0};
+  const dF=Math.hypot(lx0-q.x,ly0-q.y);curMs=dF<165?700:dF<300?380:120;
+ }else if(isCur){
   // free cursor aim: the ball goes exactly where the pointer is on the turf (capped by arm strength), charge time sets lob/touch/bullet
   curMs=Math.min(PMMAX,(da.t1||performance.now())-da.t0);let ax,ay;if(da.pad){const fr=clamp(-da.sy*1.1,-.2,1);ax=dirOf(q.t)*fr*maxR;ay=da.sx*camDir*FW*.5;}else{const sp=unproj(da.x,da.y);ax=sp.x-q.x;ay=sp.y-q.y;}const dl=Math.hypot(ax,ay)||1;if(dl>maxR){ax*=maxR/dl;ay*=maxR/dl;}
   curSpot={x:clamp(q.x+ax,18,FL-18),y:clamp(q.y+ay,16,FW-16)};fwd=0;lat=0;
@@ -1872,18 +1884,19 @@ function slingshotTarget(q,da){
  const O=players[0];let best=O[2],bd=1e9;
  for(const slot of [2,3,4,1]){const w=O[slot];if(!w)continue;const d=Math.hypot((w.x+w.vx*.28)-lx,(w.y+w.vy*.28)-ly);if(d<bd){bd=d;best=w;}}
  const distF=Math.hypot(lx-q.x,ly-q.y);
- const type=isCur?ptype(curMs):(distF>255&&pwr>.68?'lob':pwr>.52?'bullet':'touch');
+ const type=(isCur||da.mode==='pull')?ptype(curMs):(distF>255&&pwr>.68?'lob':pwr>.52?'bullet':'touch');
  const D=players[1],nd=nearest(D,{x:lx,y:ly}),dd=nd?dist(nd,{x:lx,y:ly}):99;
  let lane=0;if(type!=='lob'){const lr=type==='bullet'?15:10,ax=lx-q.x,ay=ly-q.y,L=ax*ax+ay*ay||1;
   for(const e of D){if(e.stun>0)continue;const u=((e.x-q.x)*ax+(e.y-q.y)*ay)/L;if(u>.18&&u<.92&&Math.hypot(q.x+ax*u-e.x,q.y+ay*u-e.y)<lr){lane=1;break;}}}
  const open=dd>=42&&!lane,risk=(dd<24||lane)?2:(dd<42?1:0);
- return{tg:best,spot:{x:lx,y:ly},type,pwr,arc:PASST[type].arc+(q.isQB===false?14:0),dd,lane,open,risk,feetSet:ft.set,runK:ft.runK};
+ const tFl=distF/PASST[type].v,lead={x:best.x+best.vx*tFl,y:best.y+best.vy*tFl};
+ return{tg:best,lead,tFl,ld:da.ld,spot:{x:lx,y:ly},type,pwr,arc:PASST[type].arc+(q.isQB===false?14:0),dd,lane,open,risk,feetSet:ft.set,runK:ft.runK};
 }
 function isUserAiming(){
  if(!game||game.ph!=='live'||AUTO||game.off!==0||game.pt!=='pass'||game.thrQ)return false;
  const q=players[0][0];if(!q||ball.holder!==q||q.tucked||(q.x-game.los)*dirOf(0)>=4)return false;
  if(pend||game.chg>0)return true;
- if(dragAim&&(dragAim.mode==='stick'||dragAim.mode==='cursor'||Math.hypot(dragAim.x-dragAim.x0,dragAim.y-dragAim.y0)>=16))return true;
+ if(dragAim&&(dragAim.mode==='stick'||dragAim.mode==='cursor'||dragAim.pad||Math.hypot(dragAim.x-dragAim.x0,dragAim.y-dragAim.y0)>=16))return true;
  for(const c of THROWKEYS)if(K[c]&&dnAt[c]>liveStart)return true;
  return false;
 }
@@ -2392,7 +2405,8 @@ function drawHUD(){
  const meter=(t,x)=>{const T=TEAMS[tmIdx[t]];g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x,H-22,170,12);g.fillStyle=game.surge[t]>=1?(Math.floor(performance.now()/150)%2?'#fff':T.c1):T.c1;g.fillRect(x,H-22,170*game.surge[t],12);g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(x,H-22,170,12);txt(game.surge[t]>=1&&t===0?'SURGE READY - PRESS F':'SURGE',x+85,H-31,10,'#fff','center',2);};
  meter(0,16);meter(1,W-186);
  {const fm=n=>(Math.round(n/50)*50).toLocaleString('en-US');txt(fm(game.sp[0]),190,H-17,13,TEAMS[tmIdx[0]].c1,'left',3);txt(fm(game.sp[1]),W-190,H-17,13,TEAMS[tmIdx[1]].c1,'right',3);
-  const nw=performance.now();let n0=0,n1=0;for(let i=game.pops.length-1;i>=0;i--){const q=game.pops[i],a=(nw-q.t0)/2400;if(a>=1||a<0)continue;const k=q.t===0?n0++:n1++;if(k>3)continue;const y=124+k*30-Math.min(1,a*6)*8,x=q.t===0?14:W-14,al=q.t===0?'left':'right';g.globalAlpha=a>.75?(1-a)*4:1;txt(q.name,x,y,15,TEAMS[tmIdx[q.t]].c1,al,4);txt('+'+q.pts.toLocaleString('en-US'),x,y+14,11,'#fff',al,3);g.globalAlpha=1;}}
+  // style points: no stacked lists in the corners, just the latest one flashing over its team's SURGE meter (the points fill that meter)
+  {const nw=performance.now();for(const t of [0,1]){let q=null;for(let i=game.pops.length-1;i>=0;i--)if(game.pops[i].t===t){q=game.pops[i];break;}if(!q)continue;const a=(nw-q.t0)/1500;if(a>=1||a<0)continue;g.globalAlpha=a>.7?(1-a)/.3:1;const x=t===0?16:W-16,al=t===0?'left':'right';txt(q.name+'  +'+q.pts.toLocaleString('en-US'),x,H-48-Math.min(1,a*8)*6,12,TEAMS[tmIdx[t]].c1,al,3);g.globalAlpha=1;}}}
  {const me=game.ctrl;if(me&&me.card&&game.ph!=='over'){g.fillStyle='rgba(8,12,22,.82)';g.fillRect(8,62,168,44);head(me.card,10,64,40,2);txt(me.card.name.split(' ')[0].toUpperCase(),58,76,13,'#fff','left');txt(role(me)+' · '+RN[me.card.rar],58,94,10,RC[me.card.rar],'left');}}
  if(game.ph!=='presnap'){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(W/2-60,H-22,120,10);g.fillStyle='#ffd23a';g.fillRect(W/2-60,H-22,120*game.turbo[0],10);txt(TOUCH?'TURBO (push stick all the way)':'TURBO (SHIFT)',W/2,H-30,9,'#fff','center',2);}
  if(game.ph==='dead'&&game.playCard&&!REP.on){
@@ -2690,6 +2704,9 @@ function drawSlingshot(q,da){
   g.restore();
  }
  if(st2.feetSet){const qf=proj(q.x,q.y,0);if(qf.d>12){const qs=qf.k*.43;g.save();g.strokeStyle='rgba(163,255,71,.78)';g.lineWidth=2.4;g.beginPath();g.ellipse(qf.x,qf.y,15*qs,5.8*qs,0,0,7);g.stroke();g.restore();}}
+ // lead read: ghost ring where your receiver will be when the ball gets there, so you can throw ahead of him
+ if(st2.lead&&st2.tg){const a=proj(st2.tg.x,st2.tg.y,0),b2=proj(st2.lead.x,st2.lead.y,0);if(a.d>12&&b2.d>12){const s2=b2.k*.43;g.save();g.globalAlpha=.85;g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([3,4]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b2.x,b2.y);g.stroke();g.setLineDash([]);g.beginPath();g.ellipse(b2.x,b2.y,16*s2,6*s2,0,0,7);g.stroke();
+  const off=Math.hypot(st2.lead.x-st2.spot.x,st2.lead.y-st2.spot.y);if(off<26)txt('ON HIM',b2.x,b2.y-58*s2,11,'#a3ff47','center',3);g.restore();}}
  // 3. Right-thumb Zooba aim stick OR desktop slingshot elastic handle
  g.save();
  if(isStick){
@@ -2700,6 +2717,8 @@ function drawSlingshot(q,da){
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;g.beginPath();g.moveTo(da.x0,da.y0);g.lineTo(kx,ky);g.stroke();
   g.fillStyle=col;g.beginPath();g.arc(kx,ky,20,0,7);g.fill();g.strokeStyle='#0a0c14';g.lineWidth=2.5;g.stroke();
   txt(st2.type.toUpperCase()+' '+Math.round(st2.pwr*100)+'%',da.x0,da.y0-rMax-14,11,col,'center',3);
+ }else if(da.pad){
+  {const lp=proj(st2.spot.x,st2.spot.y,0),bw=120,bx=lp.x-bw/2,by=lp.y+22;g.fillStyle='rgba(8,12,24,.7)';g.fillRect(bx-2,by-2,bw+4,10);g.fillStyle=col;g.fillRect(bx,by,bw*(st2.ld||0),6);txt('HOLD TO LOAD  ·  LET GO TO THROW',lp.x,by+20,10,'#fff','center',3);}
  }else if(da.mode==='cursor'){
   {const lp=da.pad?proj(st2.spot.x,st2.spot.y,0):{x:da.x,y:da.y};if(da.pad){g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(lp.x,lp.y,14,0,7);g.stroke();}txt(st2.type.toUpperCase()+(da.pad?'  (hold = harder, let go to throw)':'  (hold = harder, release to throw)'),lp.x,lp.y+Math.max(24,16),11,col,'center',3);}
  }else{
@@ -2707,7 +2726,7 @@ function drawSlingshot(q,da){
   g.beginPath();g.moveTo(da.x0,da.y0);g.lineTo(da.x,da.y);g.stroke();g.setLineDash([]);
   g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(da.x0,da.y0,8,0,7);g.stroke();
   g.fillStyle=col;g.beginPath();g.arc(da.x,da.y,11,0,7);g.fill();g.strokeStyle='#0a0c14';g.lineWidth=2.5;g.stroke();
-  txt(st2.type.toUpperCase()+'  '+Math.round(st2.pwr*100)+'%',da.x,da.y+22,11,col,'center',3);
+  {const bw=90,bx=clamp(da.x,60,W-60)-bw/2,by=Math.min(da.y+20,H-96);g.fillStyle='rgba(8,12,24,.7)';g.fillRect(bx-2,by-2,bw+4,10);g.fillStyle=col;g.fillRect(bx,by,bw*(st2.ld||0),6);txt('LOAD  '+Math.round((st2.ld||0)*100)+'%',bx+bw/2,by+20,10,'#fff','center',3);}
  }
  g.restore();
 }
@@ -4044,8 +4063,8 @@ function pollPad(){
  if(m>.22){padSeen=true;const n=Math.max(1,m);joy.x=ax/n;joy.y=ay/n;padJoy=true;}else if(padJoy){joy.x=joy.y=0;padJoy=false;}
  const qb=live&&game.ctrl&&ball.holder===game.ctrl&&game.ctrl.i===0&&game.pt==='pass'&&(game.ctrl.x-game.los)*dirOf(0)<=4;
  {const rx=gp.axes[2]||0,ry=gp.axes[3]||0,rm=Math.hypot(rx,ry);
-  if(qb&&rm>.3&&!game.thrQ){padSeen=true;if(!(dragAim&&dragAim.pad))dragAim={id:'pad',mode:'cursor',pad:1,sx:rx,sy:ry,psx:rx,psy:ry,x0:0,y0:0,x:0,y:0,t0:performance.now()};dragAim.sx=rx;dragAim.sy=ry;if(rm>.55){dragAim.psx=rx;dragAim.psy=ry;}}
-  else if(dragAim&&dragAim.pad){const da=dragAim;dragAim=null;if(qb&&!game.thrQ){const now=performance.now();tThrow={sling:{mode:'cursor',pad:1,sx:da.psx,sy:da.psy,x0:0,y0:0,x:0,y:0,t0:da.t0,t1:now},dur:now-da.t0};}}}
+  if(qb&&rm>.3&&!game.thrQ){padSeen=true;const now=performance.now();if(!(dragAim&&dragAim.pad))dragAim={id:'pad',mode:'pull',pad:1,sx:rx,sy:ry,psx:rx,psy:ry,x0:0,y0:0,x:0,y:0,t0:now,tl:now,load:0};const dtp=Math.min(.05,(now-(dragAim.tl||now))/1000);dragAim.tl=now;dragAim.load=Math.min(1,(dragAim.load||0)+dtp*clamp((rm-.3)/.6,0,1)/1.1);dragAim.sx=rx;dragAim.sy=ry;if(rm>.55){dragAim.psx=rx;dragAim.psy=ry;}}
+  else if(dragAim&&dragAim.pad){const da=dragAim;dragAim=null;if(qb&&!game.thrQ){const now=performance.now();tThrow={sling:{mode:'pull',pad:1,sx:da.psx,sy:da.psy,psx:da.psx,psy:da.psy,load:da.load,x0:0,y0:0,x:0,y:0,t0:da.t0,t1:now},dur:now-da.t0};}}}
  let face;
  if(live)face=qb?['KeyJ','KeyK','KeyL','KeyI']:['Space','KeyQ','KeyE','KeyC'];
  else if(pre&&game.book)face=['Enter','Backspace','KeyQ','KeyH'];
