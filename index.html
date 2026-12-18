@@ -279,10 +279,10 @@ cv.addEventListener('pointerdown',e=>{ac();if(e.pointerType==='touch'){TOUCH=tru
  if(game.ph==='presnap'){if(game.book){const i=bookHit(p);if(i>=0)P.TapPick=i;else if(game.bpage==='pl'&&!game.pat&&inR(BOOKBACK,p))P.Backspace=1;}else{const bs=presnapTouchBtns();for(const b of bs)if(inR(b,p)){P[b.key]=1;return;}if(game.off===0&&game.playSel)P.Space=1;}return;}
  if(game.ph!=='live')return;
  const isQbPkt=ball.holder&&ball.holder===game.ctrl&&ball.holder.i===0&&game.off===0&&game.pt==='pass'&&!ball.holder.tucked&&(ball.holder.x-game.los)*dirOf(0)<4;
- if(!(e.pointerType==='mouse'&&!SAVE.easy&&isQbPkt))for(const h of iconHits){if(Math.hypot(p.x-h.x,p.y-h.y)<Math.max(h.r+12,34)||Math.hypot(p.x-h.px,p.y-h.py)<30){pend={slot:h.slot,t0:performance.now(),id:e.pointerId};return;}}
+ if(!(e.pointerType==='mouse'&&isQbPkt))for(const h of iconHits){if(Math.hypot(p.x-h.x,p.y-h.y)<Math.max(h.r+12,34)||Math.hypot(p.x-h.px,p.y-h.py)<30){pend={slot:h.slot,t0:performance.now(),id:e.pointerId};return;}}
  if(game.surge[0]>=1&&inB(BTN.S,p)){P.KeyF=1;return;}
  if(e.pointerType==='mouse'){
-  if(e.button===0&&isQbPkt&&!SAVE.easy){dragAim={id:e.pointerId,mode:'pull',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
+  if(e.button===0&&isQbPkt){dragAim={id:e.pointerId,mode:'pull',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}
   const car=ball.holder===game.ctrl;if(e.button===2){P[car?'KeyQ':'KeyR']=1;}else if(e.button===0){P[SAVE.easy||car?'Space':'KeyE']=1;K.MouseL=1;held[e.pointerId]='MouseL';}return;
  }
  if(TOUCH){const car=ball.holder===game.ctrl;
@@ -290,7 +290,7 @@ cv.addEventListener('pointerdown',e=>{ac();if(e.pointerType==='touch'){TOUCH=tru
    // Zooba-inspired twin-stick passing: left thumb moves QB, right thumb drags dedicated AIM PASS zone + 1 compact FAKE button (2 right controls max)
    if(inB(FAKE_BTN,p)){P.KeyE=1;return;}
    if(!dragAim&&(inB(PASS_PAD,p)||(p.x>=W*.56&&p.y>=295))){dragAim={id:e.pointerId,mode:'stick',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
-   if(!dragAim&&p.x>=W*.48){dragAim={id:e.pointerId,mode:'pull',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};return;}
+   if(!dragAim&&p.x>=W*.48){dragAim={id:e.pointerId,mode:'pull',x0:p.x,y0:p.y,x:p.x,y:p.y,t0:performance.now()};try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}
    if(p.x<W*.48&&joy.id===null){joy.id=e.pointerId;joy.ox=p.x;joy.oy=p.y;joy.x=joy.y=0;}
    return;
   }
@@ -303,8 +303,8 @@ cv.addEventListener('pointerdown',e=>{ac();if(e.pointerType==='touch'){TOUCH=tru
   if(p.x<W*.55&&joy.id===null){joy.id=e.pointerId;joy.ox=p.x;joy.oy=p.y;joy.x=joy.y=0;}}
 });
 cv.addEventListener('pointermove',e=>{if(gr.drag&&e.pointerId===gr.drag.id){const p=cpos(e);gr.ang=gr.drag.a+(p.x-gr.drag.x)*.014;return;}if(dragAim&&e.pointerId===dragAim.id){const p=cpos(e);dragAim.x=p.x;dragAim.y=p.y;return;}if(e.pointerId!==joy.id)return;const p=cpos(e);let dx=(p.x-joy.ox)/55,dy=(p.y-joy.oy)/55;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}joy.x=dx;joy.y=dy;});
-const pup=e=>{if(gr.drag&&e.pointerId===gr.drag.id)gr.drag=null;if(held[e.pointerId]){K[held[e.pointerId]]=0;delete held[e.pointerId];}if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;}if(pend&&pend.id===e.pointerId){tThrow={slot:pend.slot,dur:performance.now()-pend.t0};pend=null;}if(dragAim&&dragAim.id===e.pointerId&&dragAim.mode==='cursor'){tThrow={sling:{mode:'cursor',x0:dragAim.x0,y0:dragAim.y0,x:dragAim.x,y:dragAim.y,t0:dragAim.t0,t1:performance.now()},dur:performance.now()-dragAim.t0};dragAim=null;}else if(dragAim&&dragAim.id===e.pointerId){const pull=Math.hypot(dragAim.x-dragAim.x0,dragAim.y-dragAim.y0),minP=dragAim.mode==='stick'?14:16;if(pull>=minP)tThrow={sling:{x0:dragAim.x0,y0:dragAim.y0,x:dragAim.x,y:dragAim.y,mode:dragAim.mode||'sling'},dur:performance.now()-dragAim.t0};else if(dragAim.mode==='stick'&&SAVE.easy&&inB(PASS_PAD,{x:dragAim.x0,y:dragAim.y0}))tThrow={easyTap:1,dur:performance.now()-dragAim.t0};dragAim=null;}};
-cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+const pup=e=>{if(gr.drag&&e.pointerId===gr.drag.id)gr.drag=null;if(held[e.pointerId]){K[held[e.pointerId]]=0;delete held[e.pointerId];}if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;}if(pend&&pend.id===e.pointerId){tThrow={slot:pend.slot,dur:performance.now()-pend.t0};pend=null;}if(dragAim&&dragAim.id===e.pointerId&&dragAim.mode==='cursor'){tThrow={sling:{mode:'cursor',x0:dragAim.x0,y0:dragAim.y0,x:dragAim.x,y:dragAim.y,t0:dragAim.t0,t1:performance.now()},dur:performance.now()-dragAim.t0};dragAim=null;}else if(dragAim&&dragAim.id===e.pointerId){const pull=Math.hypot(dragAim.x-dragAim.x0,dragAim.y-dragAim.y0),minP=dragAim.mode==='stick'?14:16;if(pull>=minP)tThrow={sling:{x0:dragAim.x0,y0:dragAim.y0,x:dragAim.x,y:dragAim.y,mode:dragAim.mode||'sling'},dur:performance.now()-dragAim.t0};else if(SAVE.easy&&(dragAim.mode==='pull'||dragAim.mode==='stick'&&inB(PASS_PAD,{x:dragAim.x0,y:dragAim.y0})))tThrow={easyTap:1,dur:performance.now()-dragAim.t0};dragAim=null;}};
+cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',e=>{if(dragAim&&dragAim.id===e.pointerId)dragAim=null;if(pend&&pend.id===e.pointerId)pend=null;pup(e);});window.addEventListener('pointerup',e=>{if(e.target!==cv&&((dragAim&&dragAim.id===e.pointerId)||(pend&&pend.id===e.pointerId)))pup(e);});
 
 // ---------- sound, beat stems, UI SFX & announcer ----------
 let AC=null,mute=false,musOn=true,voxOn=true;
@@ -1745,7 +1745,7 @@ function update(dt){
    if(game.wrap&&game.wrap.c===me){if(P.Space||P.KeyE){game.wrap.mash++;spark(me.x,me.y,5,'#a3ff47');rumble(30,.3,.2);}}
    else{
     const past=(me.x-st.los)*dirOf(0)>4||st.pt!=='pass'||me.i!==0||!!me.tucked; if(past&&dragAim)dragAim=null; const ezq=SAVE.easy&&me.i===0&&st.pt==='pass'&&st.off===0&&!past;const canJuke=past||Math.hypot(me.vx,me.vy)>45;if(SAVE.easy&&!ezq&&P.Space&&past)smartMove(me);else if(P.Space&&me.jkcd<=0&&!ezq&&canJuke)doJuke(me); if(past){if(P.KeyQ)doSpin(me);if(P.KeyE)doStiff(me);if(P.KeyC)doHurdle(me);}else if(P.KeyE&&st.flea!==2)doPumpFake(me); if(P.KeyV)doPitch(me); me.show=!!K.KeyX&&past; if(me.show){addSurge(0,dt*.3);me.showT=(me.showT||0)+dt;if(me.showT>=.6){me.showT-=.6;me.showN=(me.showN||0)+1;pop(0,'SHOWBOAT',.05+.01*Math.min(6,me.showN));SND.combo(1+Math.min(5,me.showN));}}else me.showN=0;
-    if(me.i===0&&st.pt==='pass'&&st.off===0&&st.t>.15&&!game.thrQ&&!me.tucked){ const map={KeyJ:2,KeyK:3,KeyL:4,KeyI:1,Digit1:2,Digit2:3,Digit3:4,Digit4:1};for(const c in map){if(U[c]!==undefined){passRelease(me,players[0][map[c]],Math.min(PMMAX,U[c]));break;}} if(ezq&&ball.holder===me){const dn=K.Space||K.MouseL||K.TouchA;if(!dn&&!st.chg)st.chgArm=1;if(dn&&st.chgArm)st.chg=(st.chg||0)+dt;if(st.chg&&(!dn||st.chg>=PMMAX/1000)){const r=bestOpen(me);const ms=Math.min(PMMAX,st.chg*1000);st.chg=0;st.chgArm=0;if(r)passRelease(me,r,ms);}}
+    if(me.i===0&&st.pt==='pass'&&st.off===0&&st.t>.15&&!game.thrQ&&!me.tucked){ const map={KeyJ:2,KeyK:3,KeyL:4,KeyI:1,Digit1:2,Digit2:3,Digit3:4,Digit4:1};for(const c in map){if(U[c]!==undefined){passRelease(me,players[0][map[c]],Math.min(PMMAX,U[c]));break;}} if(ezq&&ball.holder===me){const dn=K.Space||K.MouseL||K.TouchA;if(!dn&&!st.chg)st.chgArm=1;if(dn&&st.chgArm)st.chg=(st.chg||0)+dt;if(st.chg&&!dn){const r=bestOpen(me);const ms=Math.min(PMMAX,st.chg*1000);st.chg=0;st.chgArm=0;if(r)passRelease(me,r,ms);}}
      if(tThrow&&ball.holder===me){if(tThrow.sling){const st2=slingshotTarget(me,tThrow.sling);if(st2)passRelease(me,st2.tg,420,st2.spot,st2.type,st2.open&&st2.feetSet?1:0);}else if(tThrow.easyTap){const r=bestOpen(me);if(r)passRelease(me,r,clamp(tThrow.dur||360,180,PMMAX));}else passRelease(me,players[0][tThrow.slot],Math.min(PMMAX,tThrow.dur));} }
    }
   }else{
