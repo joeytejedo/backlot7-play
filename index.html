@@ -4112,16 +4112,17 @@ function frame(now){
    const inPkt=game.ph==='live'&&ball.holder&&ball.holder.i===0&&ball.holder.t===game.off&&game.pt==='pass'&&!ball.holder.tucked&&(ball.holder.x-game.los)*nd<4;
    const nearGL=game.ph==='live'&&ball.holder&&(goalX(game.off)-foX)*nd<95&&(goalX(game.off)-foX)*nd>-15;
    let cdT=game.ph==='presnap'?(game.ready?160:174):112;
-   if(game.ph==='live'){const h=ball.holder;cdT=!h?(104-arrK*12):inPkt?134:(nearGL?84:92);}
-   else if(game.ph==='dead')cdT=game.kind==='td'?76:88;
+   if(game.ph==='live'){const h=ball.holder;cdT=!h?(104-arrK*12):inPkt?134:(nearGL?92:106);}
+   else if(game.ph==='dead')cdT=game.kind==='td'?76:104;
    game.cd=game.cd==null?cdT:game.cd+(cdT-game.cd)*Math.min(1,dt*2.8);
    const sprinting=game.ph==='live'&&((K.ShiftLeft||K.ShiftRight)&&game.turbo[0]>0||game.surgeOn[0]>0);
    const isTdDead=game.ph==='dead'&&game.kind==='td';
    const punch=isTdDead||slowT>0;
    const fTgt=isTdDead?524:(punch?506:(arrK>.05?(458+arrK*34):(nearGL?482:(sprinting?436:(inPkt||game.ph==='presnap'?448:458)))));
-   const hTgt=isTdDead?55:(punch?61:(arrK>.05?(CH-arrK*9):(nearGL?62:(sprinting?69:CH))));
+   const runCam=game.ph==='live'&&ball.holder&&!inPkt||game.ph==='dead'&&game.kind!=='td'; // low behind-the-runner street camera: carrier sits about 3/4 down the screen with the field ahead of him
+   const hTgt=isTdDead?55:(punch?61:(arrK>.05?(CH-arrK*9):(runCam?(nearGL?54:58):(sprinting?69:CH))));
    camFoc+=(fTgt-camFoc)*Math.min(1,dt*5);camH+=(hTgt-camH)*Math.min(1,dt*5);
-   const tx=foX-nd*game.cd,tl=foY*.92+FW/2*.08;
+   const hv=game.ph==='live'&&ball.holder?ball.holder:null,tx=foX-nd*game.cd+(hv?hv.vx*.14:0),tl=foY*.92+FW/2*.08+(hv?hv.vy*.1:0); // velocity lead cancels the follow lag
    if(nd!==camDir){camDir=nd;cam.x=tx;cam.l=tl;flash=.22;}
    const kx=Math.min(1,dt*(game.ph==='presnap'?3:5.8));cam.x+=(tx-cam.x)*kx;cam.l+=(tl-cam.l)*Math.min(1,dt*5.2);
    if(game.ph==='over')drawOver();else draw();
