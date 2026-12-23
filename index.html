@@ -9,7 +9,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch
 #rot{display:none;position:fixed;inset:0;background:#070b14;color:#a3ff47;font:900 22px Arial;align-items:center;justify-content:center;text-align:center;z-index:9}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
 </style></head><body><canvas id="c" width="960" height="540" tabindex="0" style="outline:none"></canvas><div id="rot">Turn your phone sideways<br>to play BACKLOT 7</div>
-<script src="models.js?v=toon1"></script><script src="g3d.js?v=toon1"></script>
+<script src="models.js?v=kit1"></script><script src="g3d.js?v=kit1"></script>
 <script>
 // ============================ BACKLOT 7 - original 7-on-7 ironman arcade football ============================
 const cv=document.getElementById('c'),g=cv.getContext('2d');
@@ -178,6 +178,7 @@ function baseLook(c){if(c.me){const m=SAVE.me||{};const pat=c.pat!=null?c.pat:(m
  if(r(17)<.65)P.shoes={c:pick(18,cols.concat(['#b8ff2e','#ff5fb7']))};
  if(r(19)<.3)P.shorts={c:pick(20,['#f2f2f2','T3','#3a3f4b','T1d'])};
  if(r(21)<.22)P.pads={c:pick(22,['#f2f2f2','#16181d','T3'])};
+ if(r(23)<.28)P.elbow={c:pick(24,cols),side:pick(25,[2,0,1])};
  return LKC[c.id]=L;}
 function applyGearItem(P,o,it,c,T){if(!it)return;
  if(it.s===0)P.head={k:it.k,c:it.c};else if(it.s===1)P.band={c:it.c};else if(it.s===2)P.sleeve=it.k==='full'?{c:it.c,full:1}:{c:it.c,side:c.id%2};else if(it.s===3){o.jp=it.jp;o.jc=it.jc==='c2'?T.c2:it.jc==='dark'?shade(T.c1,.4):it.jc;}else if(it.s===4)P.pads={c:it.c};else if(it.s===5)P.shorts={c:it.c};else if(it.s===6)P.legs=it.k==='one'?{c:it.c,side:(c.id+1)%2}:{c:it.c};else if(it.s===7)P.shoes={c:it.c};}
@@ -185,7 +186,9 @@ function lookFor(c,T,mine,tryIt){const B=baseLook(c),P=Object.assign({},B.p),o={
  if(mine){const eq=SAVE.gear&&SAVE.gear[c.id];if(eq)for(const q in eq)applyGearItem(P,o,GBY[eq[q]],c,T);}
  if(tryIt)applyGearItem(P,o,tryIt,c,T);
  const rc=x=>x==='T2'?T.c2:x==='T3'?(T.c3||'#ffffff'):x==='T1d'?shade(T.c1,.5):x;let sig='';const G={};for(const k in P){const q=Object.assign({},P[k]);q.c=rc(q.c);G[k]=q;sig+=k+q.c+(q.k||'')+(q.side==null?'':q.side)+(q.full||'')+'|';}
- G.sig=sig;o.gear=sig?G:null;o.body=bodyOf(c);o.fb=c.id===18?4:c.id===80?5:c.bld;o.ws=o.body<4||o.body>5?BWD[c.bld]/BWD[BODIES[o.body].nb]:1;return o;}
+ {const h=n=>hsh(c.id,n+40),W=T.c3||'#ffffff',st=Math.floor(h(1)*4); // trim and socks come with the uniform, each player wears the socks their own way
+  G.kit={c2:T.c2,c3:W,sock:[.42,.62,.62,.86][Math.floor(h(2)*4)],stripe:Math.floor(h(3)*3),sc:st===0?T.c2:st===1?T.c1:W,ss:st===1?W:st===0?T.c1:T.c1};sig+='kit'+T.c2+W+c.id+'|';}
+ G.sig=sig;o.gear=G;o.body=bodyOf(c);o.fb=c.id===18?4:c.id===80?5:c.bld;o.ws=o.body<4||o.body>5?BWD[c.bld]/BWD[BODIES[o.body].nb]:1;return o;}
 const BYID={};CAST.forEach(c=>BYID[c.id]=c);
 let SAVE={name:'',scheme:0,order:[],wins:0,losses:0,coins:0},pack=null;
 function loadSave(){try{const s=JSON.parse(localStorage.getItem('bl7_save_v1'));if(s&&s.order&&s.order.length>=8&&s.order.every(id=>BYID[id]))Object.assign(SAVE,s);}catch(e){}
@@ -5198,6 +5201,6 @@ function filmRoom(q){
 loadSave();initCareer();sel.team=SAVE.scheme;
 if(['localhost','127.0.0.1'].includes(window.location?.hostname)&&new URLSearchParams(window.location.search).has('contact'))filmRoom(new URLSearchParams(window.location.search));
 else requestAnimationFrame(frame);
-if(window.G3D&&window.BL7_MODELS&&document.createElement&&cv.parentNode)G3D.init(cv,{FL,FW,base:BL7_MODELS.base,bodies:BL7_MODELS.bodies,clips:BL7_MODELS.clips,stage:BL7_MODELS.stage});
+if(window.G3D&&window.BL7_MODELS&&document.createElement&&cv.parentNode)G3D.init(cv,{FL,FW,base:BL7_MODELS.base,bodies:BL7_MODELS.bodies,clips:BL7_MODELS.clips,stage:BL7_MODELS.stage,detail:BL7_MODELS.detail,gear:BL7_MODELS.gear});
 window.__bl7={startDraft,pot,eff,agentPool,AG_TABS,ag,scoutAgents,signAgent,openOffice,OC_POOL,DC_POOL,SEASON_SCHED,curMatch,ocBonus,dcBonus,teamStars,hireCoord,upgFac,openGear,gearRack,equipGear,buyRack,gr,SIG,CHEM,STORY,sigOf,teamChem,bodyParts,partGap,qbFeet,slingshotTarget,isUserAiming,PASS_PAD,FAKE_BTN,joy,get dragAim(){return dragAim},setDragAim:v=>dragAim=v,REP,startReplay,startDrill,finishDrill,openStory,openStats,psOf,doPumpFake,SND,ANN,announce,beatMode,toggleMute,toggleMusic,toggleVox,get mute(){return mute},get musOn(){return musOn},get voxOn(){return voxOn},setTouch:v=>TOUCH=!!v,get SAVE(){return SAVE},story,NODES,finishGame,goMap,get scene(){return scene},startGame,U,setAuto:v=>AUTO=v,C:()=>CNT,get game(){return game},get ball(){return ball},players:()=>players,update,newGame,snap,OPLAYS,DCALLS,P,K,setScene:s=>scene=s};
 </script></body></html>
